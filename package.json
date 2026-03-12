@@ -1,0 +1,56 @@
+{
+  "name": "agent-nero",
+  "version": "1.0.4",
+  "description": "Agent NERO — Persistent Agent Pool MCP Server for Claude Code. Your Context Is Always Near.",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "agent-nero": "src/index.ts"
+  },
+  "scripts": {
+    "start": "npx tsx src/index.ts",
+    "dev": "npx tsx --watch src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "claude",
+    "claude-code",
+    "ai-agents",
+    "persistent-agents",
+    "agent-pool",
+    "anthropic",
+    "llm",
+    "tool-use",
+    "model-context-protocol"
+  ],
+  "author": {
+    "name": "Jason Paul Michaels",
+    "email": "software@jasonpaulmichaels.co"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanchez314c/agent-nero.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sanchez314c/agent-nero/issues"
+  },
+  "homepage": "https://github.com/sanchez314c/agent-nero#readme",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "@anthropic-ai/sdk": "^0.78.0",
+    "zod": "^3.23.0",
+    "glob": "^11.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0"
+  }
+}
