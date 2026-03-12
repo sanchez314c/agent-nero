@@ -11,6 +11,35 @@ import {
   PoolStatusReport,
 } from "./types.js";
 
+// Simple semaphore to limit concurrent API calls
+class Semaphore {
+  private permits: number;
+  private queue: Array<() => void> = [];
+
+  constructor(permits: number) {
+    this.permits = permits;
+  }
+
+  async acquire(): Promise<void> {
+    if (this.permits > 0) {
+      this.permits--;
+      return;
+    }
+    return new Promise<void>((resolve) => {
+      this.queue.push(resolve);
+    });
+  }
+
+  release(): void {
+    if (this.queue.length > 0) {
+      const next = this.queue.shift()!;
+      next();
+    } else {
+      this.permits++;
+    }
+  }
+}
+
 export class AgentPool {
   private agents: Map<string, NeroAgent> = new Map();
   private memoryBus: MemoryBus;
@@ -102,29 +131,45 @@ export class AgentPool {
       throw new Error("No agents match the broadcast filter.");
     }
 
-    if (collectResponses) {
-      // Send to all agents concurrently, collect all responses
-      const results = await Promise.allSettled(
-        targets.map(async (agent) => {
-          const response = await agent.ask(message);
-          return { name: agent.config.name, response };
-        })
-      );
+    // Limit concurrent API calls to 5 at a time to avoid rate limiting
+    const semaphore = new Semaphore(5);
 
-      for (const result of results) {
+    if (collectResponses) {
+      // Send to all agents concurrently (up to 5 at a time), collect all responses.
+      // Capture agent names before async calls so they're available in the error path.
+      const namedTasks = targets.map((agent) => ({
+        name: agent.config.name,
+        promise: (async () => {
+          await semaphore.acquire();
+          try {
+            return await agent.ask(message);
+          } finally {
+            semaphore.release();
+          }
+        })(),
+      }));
+
+      const results = await Promise.allSettled(namedTasks.map((t) => t.promise));
+
+      for (let i = 0; i < results.length; i++) {
+        const result = results[i];
+        const agentName = namedTasks[i].name;
         if (result.status === "fulfilled") {
-          responses.set(result.value.name, result.value.response);
+          responses.set(agentName, result.value);
         } else {
           const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
-          // Extract agent name from error message if possible
-          responses.set("unknown", `Error: ${reason}`);
+          responses.set(agentName, `Error: ${reason}`);
         }
       }
     } else {
-      // Fire and forget
+      // Fire and forget — still rate-limited
       for (const agent of targets) {
-        agent.ask(message).catch((err) => {
-          process.stderr.write(`[NERO] Broadcast error for ${agent.config.name}: ${err.message}\n`);
+        semaphore.acquire().then(() => {
+          agent.ask(message)
+            .catch((err) => {
+              process.stderr.write(`[NERO] Broadcast error for ${agent.config.name}: ${err.message}\n`);
+            })
+            .finally(() => semaphore.release());
         });
       }
     }

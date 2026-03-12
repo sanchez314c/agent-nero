@@ -4,6 +4,7 @@
 
 *Your Context Is Always Near.*
 
+[![CI](https://github.com/sanchez314c/agent-nero/actions/workflows/ci.yml/badge.svg)](https://github.com/sanchez314c/agent-nero/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7+-blue.svg)](https://www.typescriptlang.org/)

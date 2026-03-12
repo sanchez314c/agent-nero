@@ -1,5 +1,40 @@
 # Agent NERO — Changelog
 
+## v1.0.5 — 2026-03-12 17:22 — Security Hardening
+
+### Security — CRITICAL/HIGH fixes
+
+**S-1 — `sanitizePath` no-op corrected** (`src/agent-tools.ts`)
+- Previous ternary was a no-op: relative paths were never resolved
+- Now uses `path.resolve()` — all traversal sequences (`../`, symlinks) collapsed unconditionally
+- Blocked path list expanded from 4 to 6 entries: added `/etc` and `/root`
+- Prefix checks use `=== prefix || startsWith(prefix + "/")` to prevent false matches on `/rootfs`, etc.
+
+**S-2 — Shell injection in `search_files` eliminated** (`src/agent-tools.ts`)
+- Replaced `exec` + string interpolation with `execFile("grep", args[])` — no shell spawned
+- Pattern and searchPath are passed as discrete array elements, never shell-expanded
+- `$(...)` and backtick injection vectors fully closed
+
+**S-3 — Arbitrary write in `nero_memory_dump` blocked** (`src/tools/memory-dump.ts`)
+- `output_path` now validated via `path.resolve()` and checked against allowed bases (`$HOME`, `/tmp`, `process.cwd()`)
+- Writes to `/etc`, `/root`, `~/.ssh`, `/proc`, `/sys`, `/dev`, `/boot` are blocked unconditionally
+- Replaced sync `mkdirSync`/`writeFileSync` with async `mkdir`/`writeFile` from `node:fs/promises`
+
+**S-4 — `run_command` blocklist hardened** (`src/agent-tools.ts`)
+- Command normalized (lowercase, whitespace collapsed) before pattern matching
+- Blocklist expanded from 4 to 20+ patterns covering: destructive rm variants, chmod/chown abuse, curl/wget pipe-to-shell, mkfs/dd/fdisk, shutdown/reboot/halt/poweroff, fork bombs, mv/cp root, interpreter code-exec flags (`python -c`, `node -e`, etc.), sudo
+- Added regex anchor check: any command matching `^sudo\b` is blocked even if not caught by substring scan
+
+**S-6 — `write_file` directory creation** (`src/agent-tools.ts`)
+- Confirmed `sanitizePath` runs on the full path before `mkdir` — no change required; path is already safe before directory extraction
+
+**S-7 — `search_files` input validation** (`src/agent-tools.ts`)
+- `searchPath` now routed through `sanitizePath` before being passed to grep
+- `glob_filter` validated against allowlist regex: only alphanumeric, `*`, `.`, `/`, `-`, `_`, `{}`, `?`, `[]`, `,` permitted
+
+### Validation
+- `npx tsc --noEmit` — zero type errors
+
 ## v1.0.4 — 2026-03-12 — Repo Prep (Phase 1)
 
 ### Security

@@ -3,6 +3,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { AgentPool } from "../agent-pool.js";
+import type { AgentConfig, ModelChoice } from "../types.js";
 
 export function registerConfigureTool(server: McpServer, pool: AgentPool): void {
   server.tool(
@@ -40,11 +41,11 @@ export function registerConfigureTool(server: McpServer, pool: AgentPool): void 
     async ({ agent: agentName, model, max_history, max_tokens, system_prompt, tags }) => {
       try {
         const agent = pool.getOrThrow(agentName);
-        const updates: Record<string, unknown> = {};
+        const updates: Partial<Pick<AgentConfig, "model" | "maxHistoryMessages" | "maxTokensPerResponse" | "systemPrompt" | "tags">> = {};
         const changes: string[] = [];
 
         if (model !== undefined) {
-          updates.model = model;
+          updates.model = model as ModelChoice;
           changes.push(`model → ${model}`);
         }
         if (max_history !== undefined) {
@@ -68,7 +69,7 @@ export function registerConfigureTool(server: McpServer, pool: AgentPool): void 
           return { content: [{ type: "text", text: "No changes specified." }] };
         }
 
-        agent.updateConfig(updates as any);
+        agent.updateConfig(updates);
 
         return {
           content: [

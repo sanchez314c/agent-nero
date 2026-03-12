@@ -1,0 +1,15 @@
+src/
+docs/
+archive/
+.github/
+.editorconfig
+CLAUDE.md
+AGENTS.md
+VERSION_MAP.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+PULL_REQUEST_TEMPLATE.md
+tsconfig.json
+run-source-linux.sh
+*.backup.*

@@ -3,10 +3,23 @@
   "version": "1.0.4",
   "description": "Agent NERO — Persistent Agent Pool MCP Server for Claude Code. Your Context Is Always Near.",
   "type": "module",
-  "main": "src/index.ts",
-  "bin": {
-    "agent-nero": "src/index.ts"
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
+  "bin": {
+    "agent-nero": "dist/index.js"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "start": "npx tsx src/index.ts",
     "dev": "npx tsx --watch src/index.ts",

@@ -72,12 +72,19 @@ function resolveApiKey(): string | (() => Promise<string>) {
     return envKey;
   }
 
-  process.stderr.write("[NERO] FATAL: No Anthropic credentials found.\n");
-  process.stderr.write("[NERO]   Options: set ANTHROPIC_API_KEY env var, or log into Claude Code (Max plan)\n");
-  process.exit(1);
+  throw new Error(
+    "No Anthropic credentials found. Options: set ANTHROPIC_API_KEY env var, or log into Claude Code (Max plan)"
+  );
 }
 
-const apiKeyOrFn = resolveApiKey();
+let apiKeyOrFn: string | (() => Promise<string>);
+try {
+  apiKeyOrFn = resolveApiKey();
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`[NERO] FATAL: ${msg}\n`);
+  process.exit(1);
+}
 
 // ─── Initialize Core Components ─────────────────────────────────────────────
 

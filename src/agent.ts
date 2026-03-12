@@ -6,6 +6,7 @@ import {
   AgentConfig,
   AgentState,
   AgentStatus,
+  ApiKeyInput,
   MessageParam,
   ToolUseBlock,
   MODEL_MAP,
@@ -16,8 +17,6 @@ import { getToolDefinitions, createToolExecutors } from "./agent-tools.js";
 const MAX_TOOL_ITERATIONS = 15;
 const TOKEN_BUDGET = 100_000;
 const APPROX_CHARS_PER_TOKEN = 4;
-
-type ApiKeyInput = string | (() => Promise<string>);
 
 export class NeroAgent {
   config: AgentConfig;

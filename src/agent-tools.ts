@@ -2,7 +2,7 @@
 // These are the tools each NeroAgent can use via Anthropic tool-use protocol
 
 import { promises as fs } from "node:fs";
-import { execFile } from "node:child_process";
+import { exec, execFile } from "node:child_process";
 import { resolve as resolvePath } from "node:path";
 import { glob } from "glob";
 import { AgentToolExecutor, Tool } from "./types.js";
