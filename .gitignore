@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+*.desktop
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Archive backups
+archive/
+
+# Backup files
+*.backup.*
+
+# Temp
+*.tmp
+
+# Test coverage
+coverage/
+*.lcov
+
+# Logs
+*.log
+logs/
+
+# Runtime pids
+*.pid
+*.seed
+
+# Lock files from other package managers (yarn, pnpm)
+yarn.lock
+pnpm-lock.yaml
+
+# Legacy code
+legacy/
