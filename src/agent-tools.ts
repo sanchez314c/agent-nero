@@ -35,13 +35,14 @@ function isUnderSensitivePath(p: string): boolean {
 // (AGENT_NERO_WORKSPACE env var, defaulting to the server start directory).
 // Resolve first — eliminates traversal sequences — then require the result to
 // stay inside the workspace. Credential stores are hard-blocked regardless.
-function sanitizePath(filePath: string): string {
+function sanitizePath(filePath: string, allowRoot: boolean = false): string {
   const resolved = resolvePath(filePath);
   if (isUnderSensitivePath(resolved)) {
     throw new Error("Access denied: path is a restricted/sensitive location");
   }
   const rel = relativePath(WORKSPACE_ROOT, resolved);
-  if (rel === "" || rel === ".." || rel.startsWith("../")) {
+  const outside = rel === ".." || rel.startsWith("../");
+  if (outside || (rel === "" && !allowRoot)) {
     throw new Error(`Access denied: path is outside the workspace root (${WORKSPACE_ROOT})`);
   }
   return resolved;
@@ -164,7 +165,7 @@ export function createToolExecutors(
   executors.set("list_files", async (input) => {
     const pattern = input.pattern as string;
     // S-nero-2: cwd must be inside the workspace; results filtered to it too
-    const cwd = sanitizePath((input.cwd as string) || process.cwd());
+    const cwd = sanitizePath((input.cwd as string) || process.cwd(), true);
     const files = await glob(pattern, { cwd, nodir: true, absolute: true });
     const inside = files.filter((f) => {
       const rel = relativePath(WORKSPACE_ROOT, resolvePath(f));
@@ -178,7 +179,7 @@ export function createToolExecutors(
     const pattern = input.pattern as string;
     // S-7: validate searchPath through sanitizePath
     const rawPath = (input.path as string) || ".";
-    const searchPath = sanitizePath(rawPath);
+    const searchPath = sanitizePath(rawPath, true);
 
     // S-7: restrict glob_filter to safe characters only
     const rawGlob = input.glob_filter as string | undefined;
