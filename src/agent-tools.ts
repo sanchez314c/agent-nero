@@ -4,6 +4,7 @@
 import { promises as fs } from "node:fs";
 import { exec, execFile } from "node:child_process";
 import { resolve as resolvePath } from "node:path";
+import { homedir } from "node:os";
 import { glob } from "glob";
 import { AgentToolExecutor, Tool } from "./types.js";
 import { MemoryBus } from "./memory-bus.js";
@@ -20,6 +21,9 @@ function sanitizePath(filePath: string): string {
   // Resolve to absolute path — eliminates all traversal sequences (../, symlinks, etc.)
   const resolved = resolvePath(filePath);
   const blocked = ["/proc", "/sys", "/dev", "/boot", "/etc", "/root"];
+  // security: hard-block credential stores under the operator home directory
+  const home = homedir();
+  blocked.push(`${home}/.ssh`, `${home}/.aws`, `${home}/.claude`);
   for (const prefix of blocked) {
     // Use prefix + "/" to avoid false match on e.g. /rootfs
     if (resolved === prefix || resolved.startsWith(prefix + "/")) {
