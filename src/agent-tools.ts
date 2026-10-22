@@ -3,7 +3,7 @@
 
 import { promises as fs } from "node:fs";
 import { exec, execFile } from "node:child_process";
-import { resolve as resolvePath } from "node:path";
+import { resolve as resolvePath, relative as relativePath, join as joinPath } from "node:path";
 import { homedir } from "node:os";
 import { glob } from "glob";
 import { AgentToolExecutor, Tool } from "./types.js";
@@ -17,18 +17,32 @@ function truncate(text: string, max: number = MAX_OUTPUT_CHARS): string {
   return text.slice(0, max) + `\n...[truncated at ${max} chars]`;
 }
 
+const WORKSPACE_ROOT = resolvePath(process.env.AGENT_NERO_WORKSPACE || process.cwd());
+
+function isUnderSensitivePath(p: string): boolean {
+  const home = process.env.HOME || "/root";
+  const blocked = [
+    "/proc", "/sys", "/dev", "/boot", "/etc", "/root",
+    joinPath(home, ".ssh"),
+    joinPath(home, ".aws"),
+    joinPath(home, ".claude"),
+    joinPath(home, ".config"),
+  ];
+  return blocked.some((prefix) => p === prefix || p.startsWith(prefix + "/"));
+}
+
+// S-nero-2: agent file tools are confined to the workspace root
+// (AGENT_NERO_WORKSPACE env var, defaulting to the server start directory).
+// Resolve first — eliminates traversal sequences — then require the result to
+// stay inside the workspace. Credential stores are hard-blocked regardless.
 function sanitizePath(filePath: string): string {
-  // Resolve to absolute path — eliminates all traversal sequences (../, symlinks, etc.)
   const resolved = resolvePath(filePath);
-  const blocked = ["/proc", "/sys", "/dev", "/boot", "/etc", "/root"];
-  // security: hard-block credential stores under the operator home directory
-  const home = homedir();
-  blocked.push(`${home}/.ssh`, `${home}/.aws`, `${home}/.claude`);
-  for (const prefix of blocked) {
-    // Use prefix + "/" to avoid false match on e.g. /rootfs
-    if (resolved === prefix || resolved.startsWith(prefix + "/")) {
-      throw new Error(`Access denied: ${prefix} is a restricted path`);
-    }
+  if (isUnderSensitivePath(resolved)) {
+    throw new Error("Access denied: path is a restricted/sensitive location");
+  }
+  const rel = relativePath(WORKSPACE_ROOT, resolved);
+  if (rel === "" || rel === ".." || rel.startsWith("../")) {
+    throw new Error(`Access denied: path is outside the workspace root (${WORKSPACE_ROOT})`);
   }
   return resolved;
 }
@@ -149,10 +163,15 @@ export function createToolExecutors(
 
   executors.set("list_files", async (input) => {
     const pattern = input.pattern as string;
-    const cwd = (input.cwd as string) || process.cwd();
+    // S-nero-2: cwd must be inside the workspace; results filtered to it too
+    const cwd = sanitizePath((input.cwd as string) || process.cwd());
     const files = await glob(pattern, { cwd, nodir: true, absolute: true });
-    if (files.length === 0) return "No files matched the pattern.";
-    return truncate(files.join("\n"));
+    const inside = files.filter((f) => {
+      const rel = relativePath(WORKSPACE_ROOT, resolvePath(f));
+      return !(rel === ".." || rel.startsWith("../"));
+    });
+    if (inside.length === 0) return "No files matched the pattern.";
+    return truncate(inside.join("\n"));
   });
 
   executors.set("search_files", async (input) => {
