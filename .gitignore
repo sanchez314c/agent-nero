@@ -56,3 +56,6 @@ pnpm-lock.yaml
 
 # Legacy code
 legacy/
+!.env.example
+.venv/
+venv/
